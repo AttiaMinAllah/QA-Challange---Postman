@@ -1,0 +1,1413 @@
+{
+	"info": {
+		"_postman_id": "397374ee-dea1-470b-94cb-22e014a876e1",
+		"name": "API QA Challenge Documentation",
+		"description": "## Overview\n\nThis API provides endpoints to manage users, products, and orders. It allows user registration, login, product retrieval, and order management. The purpose of this QA challenge was to validate that these endpoints behave as expected, including error handling and validation rules.\n\n## Endpoints and Expected Behavior\n\n### Products\n\n- **\\[GET\\] /products**\n    \n    - Returns all products with fields: `id`, `name`, `price`, `stock`.\n        \n    - Stock values must not be negative.\n        \n- **\\[GET\\] /products?name=**\n    \n    - Returns products filtered by exact name.\n        \n    - Matching is case-sensitive.\n        \n- **\\[GET\\] /products/:id**\n    \n    - Returns details for a product by ID.\n        \n    - If `isDetailed=true`, response includes `description`.\n        \n\n### Users\n\n- **\\[POST\\] /register**\n    \n    - Registers a new user with `email` and `password`.\n        \n- **\\[POST\\] /login**\n    \n    - Logs in a registered user with `email` and `password`.\n        \n    - Returns an authentication token.\n        \n\n### Orders\n\n- **\\[POST\\] /orders**\n    \n    - Creates a new order for the current user.\n        \n    - Request body: `{ \"products\": [1, 2] }`.\n        \n    - Returns: `orderId`, products, total price.\n        \n- **\\[GET\\] /orders**\n    \n    - Returns all orders for the authenticated user.\n        \n- **\\[GET\\] /orders/:id**\n    \n    - Returns details of a specific order if it belongs to the user.\n        \n\n---\n\n## Known Bugs Found During Testing\n\n| ID | Bug Title | Expected Behavior | Actual Behavior |\n| --- | --- | --- | --- |\n| 1 | Invalid username registered | Reject invalid username | User registered successfully |\n| 2 | Duplicate registration allowed | Reject with conflict error | User registered again |\n| 3 | Registration without password | Reject request | User registered successfully |\n| 4 | Empty body registration | Return \"Invalid input\" | Returns \"User already registered\" |\n| 5 | Invalid email accepted | Return validation error | User registered successfully |\n| 6 | Negative stock allowed | Reject negative stock | Product created with negative stock |\n| 7 | Weak password accepted | Enforce password rules | Any password accepted |\n| 8 | Invalid login credentials | Reject with 401 Unauthorized | Login succeeds |\n| 9 | Empty password login | Reject with validation error | Login succeeds |\n| 10 | `isDetailed=false` still returns details | Hide description | Description shown |\n| 11 | Empty product name returns all products | Reject invalid query | Returns all products |\n| 12 | Non-existent product ID | Return 404 Not Found | Returns product object |\n| 13 | Invalid product ID format | Return 400 Bad Request | Returns product object |\n| 14 | Order with empty product array | Reject request | Order created |\n| 15 | Order with negative product ID | Reject request | Order created |\n| 16 | Previous orders not listed | Return all orders | Only latest order shown |",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "2882934",
+		"_collection_link": "https://test-team-v1.postman.co/workspace/07a8908c-388b-40db-8cd7-5941b9d785f0/collection/2882934-397374ee-dea1-470b-94cb-22e014a876e1?action=share&source=collection_link&creator=2882934"
+	},
+	"item": [
+		{
+			"name": "QA API Endpoinds",
+			"item": [
+				{
+					"name": "Register User",
+					"item": [
+						{
+							"name": "Register a New User Using Valid Credentials",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 201\", () => {",
+											"    pm.response.to.have.status(201);",
+											"});",
+											"",
+											"",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a New User without an email",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"\",\n  \"password\": \"{{testPassword}}\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a New User without any credentials",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email and Password\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a New User with invalid email",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email and Password\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test@\",\n  \"password\": \"\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a New user with missing password",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email and Password\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test@gmail.com\",\n  \"password\": \"\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a new user using a weak password",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email and Password\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test01@gmail.com\",\n  \"password\": \"aaa\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Register a new user using existing user credentials",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											"// Generate a random email for each run",
+											"let randomEmail = `user_${Date.now()}@example.com`; ",
+											"pm.environment.set(\"testEmail\", randomEmail);",
+											"",
+											"pm.environment.set(\"testPassword\", \"mypassword123\");",
+											"",
+											"console.log(\"Generated Email:\", randomEmail);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 400\", () => {",
+											"    pm.response.to.have.status(400);",
+											"});",
+											"",
+											"",
+											"pm.test(\"Validate success message\", () => {",
+											"    pm.expect(response).to.have.property(\"message\");",
+											"    pm.expect(response.message).to.eql(\"Please Provide a valid Email and Password\");",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test01@gmail.com\",\n  \"password\": \"password123\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/register",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"register"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Login",
+					"item": [
+						{
+							"name": "Validate User Login",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"// ✅ Status check",
+											"pm.test(\"Status code is 200\", () => {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"// ✅ Response has a token",
+											"pm.test(\"Response contains token\", () => {",
+											"    pm.expect(response).to.have.property(\"token\");",
+											"    pm.expect(response.token).to.be.a(\"string\");",
+											"    pm.expect(response.token.length).to.be.greaterThan(10); // simple sanity check",
+											"});",
+											"",
+											"// ✅ Save token for future requests",
+											"pm.environment.set(\"authToken\", response.token);",
+											"console.log(\"Saved token:\", response.token);",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"login"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Login using invalid credentials",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 401\", () => {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"",
+											"",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test@gmail.com\",\n  \"password\": \"111\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"login"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate user login with missing password",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 401\", () => {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"",
+											"",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"test@gmail.com\",\n  \"password\": \"\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"login"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate user login with unregistered user email",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 401\", () => {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"",
+											"pm.test(\"Verify error message\",()=>{",
+											"    pm.expect(response).to.have.property(\"error\");",
+											"    pm.expect(response.error).to.eql(\"User not registered\");",
+											"})",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"tes123@gmail.com\",\n  \"password\": \"{{testPassword}}\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"login"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate user login with empty credentials",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 401\", () => {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"",
+											"pm.test(\"Verify error message\",()=>{",
+											"    pm.expect(response).to.have.property(\"error\");",
+											"    pm.expect(response.error).to.eql(\"Please Enter valid credentials\");",
+											"})",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/login",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"login"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Orders",
+					"item": [
+						{
+							"name": "Validate New order",
+							"request": {
+								"auth": {
+									"type": "bearer"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authToken}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"products\": [1, 2]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create new order with no products",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('User should not be able to create order without any products', ()=> ",
+											"pm.expect(pm.response.code).to.be.within(400));"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authToken}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"products\": []\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create order with a non integer product ID",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('Validate error message, () => pm.expect(pm.response.code).to.equal(400));",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authToken}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"products\": [1,2c]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create order with  -ve product IDs",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('Verify error message', () => ",
+											"pm.expect(pm.response.code).to.equal(404));",
+											"",
+											"pm.test(\"Verify error message\",()=>{",
+											"    pm.expect(response).to.have.property(\"error\");",
+											"    pm.expect(response.error).to.eql(\"Please Enter valid product IDs\");",
+											"})"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"auth": {
+									"type": "bearer"
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authToken}}",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"products\": [1,-12]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate a specific order",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						},
+						{
+							"name": "Validate orders by current user",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 200\", () => {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"",
+											"// ✅ Each order should have required fields",
+											"response.forEach((order, index) => {",
+											"    pm.test(`Order ${index + 1} has required fields`, () => {",
+											"        pm.expect(order).to.include.all.keys(\"id\", \"user\", \"products\", \"total\");",
+											"    });",
+											"",
+											"    pm.test(`Order ${index + 1} ID is a string`, () => {",
+											"        pm.expect(order.id).to.be.a(\"string\");",
+											"    });",
+											"",
+											"    pm.test(`Order ${index + 1} user is a string`, () => {",
+											"        pm.expect(order.user).to.be.a(\"string\");",
+											"    });",
+											"",
+											"    pm.test(`Order ${index + 1} products is an array`, () => {",
+											"        pm.expect(order.products).to.be.an(\"array\");",
+											"        pm.expect(order.products.length).to.be.greaterThan(0);",
+											"    });",
+											"",
+											"    pm.test(`Order ${index + 1} total is a number`, () => {",
+											"        pm.expect(order.total).to.be.a(\"number\");",
+											"        pm.expect(order.total).to.be.greaterThan(0);",
+											"    });",
+											"});",
+											"",
+											"// ✅ Optional: verify the user matches the logged-in test user",
+											"let testEmail = pm.environment.get(\"testEmail\");",
+											"if (testEmail) {",
+											"    pm.test(\"All orders belong to logged-in user\", () => {",
+											"        response.forEach(order => {",
+											"            pm.expect(order.user).to.eql(testEmail);",
+											"        });",
+											"    });",
+											"}",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{authToken}}",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/orders",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"orders"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Products",
+					"item": [
+						{
+							"name": "Validate Exact Product Name",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"let queryName = pm.request.url.query.toObject().name;",
+											"",
+											"pm.test(\"Check status code is 200\", () => {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"// Check at least one product matches the query name",
+											"pm.test(`At least one product matches '${queryName}'`, () => {",
+											"    let matches = response.filter(item => item.name === queryName);",
+											"    pm.expect(matches.length).to.be.greaterThan(0);",
+											"});",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/products?name=Mouse",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products"
+									],
+									"query": [
+										{
+											"key": "name",
+											"value": "Mouse"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate products with empty product name",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"let queryName = pm.request.url.query.toObject().name;",
+											"",
+											"pm.test(\"Check status code is \", () => {",
+											"    pm.response.to.have.status(401);",
+											"});",
+											"",
+											"pm.test(\"Verify error message\",()=>{",
+											"    pm.expect(response).to.have.property(\"error\");",
+											"    pm.expect(response.error).to.eql(\"Provide the product name\");",
+											"})"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/products?name=",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products"
+									],
+									"query": [
+										{
+											"key": "name",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate isDetailed = True in response shows \"description\" field",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"exec": [
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200', () => pm.response.to.have.status(200));",
+											"const p = pm.response.json();",
+											"",
+											"pm.test('includes description in detailed mode', () => {",
+											"pm.expect(p).to.have.property('description');",
+											"pm.expect(p.description).to.be.a('string').and.not.empty;",
+											"});"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/products/{{productId}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products",
+										"{{productId}}"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate response for the validations of Stocks,name, id and price",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"pm.test('200', () => pm.response.to.have.status(200));",
+											"",
+											"pm.test('JSON', () => pm.response.to.be.json);",
+											"const data = pm.response.json();",
+											"",
+											"pm.test('is array', () => pm.expect(data).to.be.an('array'));",
+											"const priceMap = {};",
+											"let ids = new Set(), dupes = [], negatives = [];",
+											"data.forEach((it) => {",
+											"['id','name','price','stock'].forEach(k => pm.expect(it, 'missing'+k).to.have.property(k));",
+											"pm.expect(typeof it.name).to.equal('string');",
+											"pm.expect(typeof it.price).to.equal('number');",
+											"pm.expect(typeof it.stock).to.equal('number');",
+											"if (it.stock < 0) negatives.push({id: it.id, stock: it.stock});",
+											"if (ids.has(it.id)) dupes.push(it.id); else ids.add(it.id);",
+											"priceMap[String(it.id)] = Number(it.price);",
+											"});",
+											"",
+											"pm.test('no negative stock', () => pm.expect(negatives,",
+											"JSON.stringify(negatives)).to.have.lengthOf(0));",
+											"",
+											"pm.test('no duplicate ids', () => pm.expect(dupes, 'duplicate ids:'+JSON.stringify(dupes)).to.have.lengthOf(0));",
+											"if (data.length >= 1) {",
+											"pm.environment.set('product1Id', data[0].id);",
+											"pm.environment.set('product1Price', data[0].price);",
+											"pm.environment.set('productExactName', data[0].name);",
+											"pm.environment.set('productUpperName', (data[0].name || '').toUpperCase());",
+											"}",
+											"if (data.length >= 2) {",
+											"pm.environment.set('product2Id', data[1].id);",
+											"pm.environment.set('product2Price', data[1].price);",
+											"}",
+											"pm.environment.set('catalogPrices', JSON.stringify(priceMap));",
+											"",
+											"pm.test('Content-Type is application/json', () => {",
+											"const ct = pm.response.headers.get('Content-Type') || '';",
+											"pm.expect(ct.toLowerCase()).to.include('application/json');",
+											"});",
+											"const a = pm.response.json();",
+											"const prices = {};",
+											"a.forEach(p => prices[String(p.id)] = Number(p.price));",
+											"pm.collectionVariables.set('catalogPrices', JSON.stringify(prices));"
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/products?name=Mouse",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products"
+									],
+									"query": [
+										{
+											"key": "name",
+											"value": "Mouse"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate the unique IDs",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 200\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"pm.test(\"Response is an array\", function () {",
+											"    pm.expect(response).to.be.an(\"array\");",
+											"});",
+											"",
+											"pm.test(\"Product has id, name, price, stock\", function () {",
+											"    response.forEach(item => {",
+											"        pm.expect(item).to.have.property(\"id\");",
+											"        pm.expect(item).to.have.property(\"name\");",
+											"        pm.expect(item).to.have.property(\"price\");",
+											"        pm.expect(item).to.have.property(\"stock\");",
+											"    });",
+											"});",
+											"",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/products",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Validate product name is case sensitive",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"exec": [
+											"let response = pm.response.json();",
+											"",
+											"pm.test(\"Status code is 200\", function () {",
+											"    pm.response.to.have.status(200);",
+											"});",
+											"",
+											"pm.test(\"Verify error message\",()=>{",
+											"    pm.expect(response).to.have.property(\"error\");",
+											"    pm.expect(response.error).to.eql(\"No product found\");",
+											"})",
+											""
+										],
+										"type": "text/javascript",
+										"packages": {}
+									}
+								}
+							],
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url}}/products?name=mouse",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"products"
+									],
+									"query": [
+										{
+											"key": "name",
+											"value": "mouse"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			],
+			"description": "The `/collections` endpoints let you manage your [collections](https://learning.postman.com/docs/sending-requests/intro-to-collections/)."
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{authToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "{{base_url}}",
+			"value": ""
+		}
+	]
+}
